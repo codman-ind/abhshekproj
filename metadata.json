@@ -1,0 +1,8 @@
+{
+  "name": "Remix: Network Topology Mapper",
+  "description": "An interactive network scanner and topology visualization tool utilizing simulated and real network queries with Gemini-powered Nmap Scripting Engine (NSE) analysis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

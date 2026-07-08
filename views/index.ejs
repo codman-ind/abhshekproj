@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Network Topology Mapper | NSE & AI Audit Suite</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            slate: {
+              850: '#131924',
+              950: '#070a0f',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Google Fonts (Outfit and Inter) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      font-family: 'Outfit', sans-serif;
+    }
+    /* Custom Scrollbar for premium dark-themed terminal */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    .dark .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #1e293b;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- jsPDF CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200 selection:bg-cyan-600 selection:text-white">
+
+  <!-- Inject Initial Server Scan Data safely to window context -->
+  <script>
+    window.INITIAL_SCANS = <%- initialScans %>;
+    window.GEMINI_CONFIGURED = <%= geminiConfigured %>;
+  </script>
+
+  <!-- Session/Authorization Header -->
+  <header class="bg-white border-slate-200 dark:bg-[#0f0f12] dark:border-slate-800 border-b px-6 py-4 flex flex-wrap items-center justify-between gap-4 transition-colors duration-200">
+    <div class="flex items-center gap-3">
+      <div class="p-2 bg-cyan-50 text-cyan-600 dark:bg-cyan-500/10 dark:text-cyan-400 border border-cyan-100 dark:border-cyan-500/20 rounded-xl">
+        <i data-lucide="compass" class="w-6 h-6 animate-spin" style="animation-duration: 20s"></i>
+      </div>
+      <div>
+        <h1 class="font-extrabold text-base md:text-lg tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+          Network Topology Mapper <span class="text-[10px] bg-emerald-500/15 text-emerald-500 px-2 py-0.5 rounded-full font-mono font-bold tracking-wider">NSE & AI AUDIT</span>
+        </h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Advanced network auditing, vulnerability fingerprinting, and threat intelligence mapping dashboard</p>
+      </div>
+    </div>
+
+    <!-- User Identity, Theme Toggle, and Authentication -->
+    <div class="flex items-center gap-3">
+      <!-- Theme Toggle Button -->
+      <button id="theme-toggle-btn" class="p-2 rounded-xl border transition-all duration-200 flex items-center justify-center bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-700 dark:bg-slate-800/85 dark:hover:bg-slate-800 dark:border-slate-700 dark:text-slate-300" title="Toggle Theme">
+        <i data-lucide="sun" id="theme-sun-icon" class="w-4 h-4 hidden dark:block"></i>
+        <i data-lucide="moon" id="theme-moon-icon" class="w-4 h-4 block dark:hidden"></i>
+      </button>
+
+      <!-- Auth Wrapper Container -->
+      <div id="auth-area">
+        <!-- Will be dynamically populated by app.js (authorized state vs unauthorized form) -->
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 p-6 flex flex-col gap-6 max-w-[1500px] w-full mx-auto">
+    
+    <!-- Top Row: Config and Rogue alerts -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      
+      <!-- Scan Configurations Card -->
+      <div class="bg-white border-slate-200 dark:bg-[#0f0f12] dark:border-slate-800 border rounded-2xl p-6 flex flex-col gap-6 shadow-sm transition-colors duration-200">
+        <div class="flex flex-col gap-1">
+          <h3 class="font-bold text-sm tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <i data-lucide="sliders" class="w-4 h-4 text-cyan-600 dark:text-cyan-400"></i> Active Scanner Configuration
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Specify subnet range directives and toggle script auditing capabilities.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="flex flex-col gap-1.5 col-span-1">
+            <label class="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Target Range</label>
+            <input type="text" id="target-range" value="192.168.1.1/24" placeholder="192.168.1.1/24" class="bg-slate-50 border-slate-200 text-slate-850 placeholder-slate-400 focus:border-cyan-500 dark:bg-[#0a0a0c] dark:border-slate-800 dark:text-slate-250 dark:placeholder-slate-700 border rounded-xl px-3 py-2 text-sm outline-none font-mono">
+          </div>
+
+          <div class="flex flex-col gap-1.5 col-span-1">
+            <label class="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Scanning Profile</label>
+            <select id="scan-profile" class="bg-slate-50 border-slate-200 text-slate-850 focus:border-cyan-500 dark:bg-[#0a0a0c] dark:border-slate-800 dark:text-slate-250 dark:focus:border-cyan-500 border rounded-xl px-3 py-2 text-sm outline-none font-mono">
+              <option value="Fast">Fast discovery (Common Ports)</option>
+              <option value="Full">Full comprehensive (All TCP)</option>
+              <option value="Custom">Custom profile (Terminal flags)</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5 col-span-1">
+            <label class="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Auto Interval</label>
+            <select id="auto-interval" class="bg-slate-50 border-slate-200 text-slate-850 focus:border-cyan-500 dark:bg-[#0a0a0c] dark:border-slate-800 dark:text-slate-250 dark:focus:border-cyan-500 border rounded-xl px-3 py-2 text-sm outline-none font-mono">
+              <option value="Off">Disable auto-scans</option>
+              <option value="5m">Every 5 minutes</option>
+              <option value="1h">Every hour</option>
+              <option value="Daily">Daily schedule</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Custom Nmap flags -->
+        <div id="custom-flags-container" class="hidden flex flex-col gap-1.5 bg-slate-50 border-slate-200/80 dark:bg-[#0a0a0c]/40 dark:border-slate-800/80 border p-3.5 rounded-xl">
+          <label class="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Custom Nmap Flags</label>
+          <input type="text" id="custom-flags" value="-T4 -A -v" class="bg-white border-slate-200 text-slate-800 focus:border-cyan-500 dark:bg-[#0a0a0c] dark:border-slate-800 dark:text-slate-300 border rounded-xl px-3 py-1.5 text-xs outline-none font-mono">
+        </div>
+
+        <!-- NSE Script Selection -->
+        <div class="flex flex-col gap-2.5">
+          <span class="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Nmap Scripting Engine (NSE) Services</span>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="nse-checkboxes">
+            <!-- Rendered by client script dynamically, keeping selection -->
+          </div>
+        </div>
+
+        <!-- Scanning Actions Panel -->
+        <div class="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 dark:border-slate-800/60 pt-4">
+          <div class="flex items-center gap-3">
+            <button id="launch-scan-btn" class="bg-cyan-600 hover:bg-cyan-500 disabled:bg-slate-350 dark:disabled:bg-slate-800 disabled:text-slate-500 text-white font-bold text-xs px-5 py-2.5 rounded-xl transition flex items-center gap-2 shadow-lg disabled:cursor-not-allowed">
+              <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+              <span>Launch Network Scan</span>
+            </button>
+            <button id="halt-scan-btn" class="hidden bg-rose-900/20 hover:bg-rose-900 border border-rose-800/80 text-rose-600 hover:text-white font-bold text-xs px-4 py-2.5 rounded-xl transition flex items-center gap-2">
+              <i data-lucide="square" class="w-3 h-3 fill-current"></i>
+              <span>Halt Scan</span>
+            </button>
+          </div>
+
+          <!-- Progress Bar -->
+          <div id="scan-progress-wrapper" class="hidden flex-1 max-w-xs flex flex-col gap-1">
+            <div class="flex items-center justify-between text-[10px] font-mono">
+              <span id="scan-progress-text" class="text-slate-400 truncate max-w-[150px]">ICMP discovery...</span>
+              <span id="scan-progress-percent" class="text-cyan-600 dark:text-cyan-400 font-bold">0%</span>
+            </div>
+            <div class="w-full bg-slate-100 border-slate-200 dark:bg-[#0a0a0c] dark:border-slate-800 h-2 border rounded-full overflow-hidden">
+              <div id="scan-progress-bar" class="h-full bg-cyan-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rogue Alerts & History Card -->
+      <div class="bg-white border-slate-200 dark:bg-[#0f0f12] dark:border-slate-800 border rounded-2xl p-6 flex flex-col gap-5 justify-between shadow-sm transition-colors duration-200">
+        <div class="flex flex-col gap-4">
+          <div class="flex flex-col gap-1">
+            <h4 class="font-bold text-sm tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <i data-lucide="activity" class="w-4 h-4 text-emerald-500"></i> Rogue Device Alerts Dispatch
+            </h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              Automatically flag unauthorized nodes on local subnets. Configure real-time admin dispatch routes.
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-2.5">
+            <label class="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Security Admin Alert Email</label>
+            <div class="flex gap-2">
+              <input type="email" id="alert-email" placeholder="admin@security.local" class="bg-slate-50 border-slate-200 text-slate-850 placeholder-slate-400 focus:border-cyan-500 dark:bg-[#0a0a0c] dark:border-slate-800 dark:text-slate-200 dark:placeholder-slate-600 border rounded-xl px-3 py-1.5 text-xs outline-none flex-1 font-mono">
+              <button id="save-email-btn" class="text-xs font-bold px-3 py-1.5 rounded-xl border bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700 transition">
+                Set
+              </button>
+            </div>
+            <span id="email-alert-saved-indicator" class="hidden text-[10px] text-emerald-600 dark:text-emerald-400 font-mono flex items-center gap-1.5">
+              <i data-lucide="check-circle" class="w-3 h-3"></i> Alerts successfully routed.
+            </span>
+          </div>
+
+          <!-- Alert Logs -->
+          <div class="flex flex-col gap-1.5">
+            <span class="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400 uppercase">Alert Logs</span>
+            <div id="alert-logs-box" class="bg-slate-50 border-slate-200 dark:bg-[#0a0a0c] dark:border-slate-800/80 border rounded-xl p-3 h-24 overflow-y-auto text-[10px] font-mono flex flex-col gap-1.5 custom-scrollbar">
+              <span class="text-slate-500">No active alerts dispatched. Monitor running...</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scan History Registry -->
+        <div class="flex flex-col gap-2.5 border-t border-slate-200 dark:border-slate-800/60 pt-4">
+          <span class="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+            <i data-lucide="history" class="w-3.5 h-3.5"></i> Load Scanned History Registry
+          </span>
+          <div id="scans-history-list" class="flex flex-col gap-1.5 max-h-32 overflow-y-auto custom-scrollbar">
+            <!-- Populated dynamically by client JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Threat Warning Banner (Rogue discovery notifications) -->
+    <div id="rogue-banner" class="hidden bg-rose-50 dark:bg-rose-950/20 border border-rose-300 dark:border-rose-900/40 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="p-2.5 bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-400 rounded-xl">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h4 class="text-sm font-bold text-rose-800 dark:text-rose-355">Critical Threat Alert: Rogue Device Discovered</h4>
+          <p class="text-xs text-rose-700 dark:text-rose-400 mt-0.5 font-sans">
+            The host at <span id="rogue-banner-ip" class="font-mono font-bold text-rose-900 dark:text-rose-300">0.0.0.0</span> was identified containing high severity vulnerabilities.
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="inspect-rogue-btn" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition shadow">
+          Inspect Threat Details
+        </button>
+        <button id="dismiss-rogue-btn" class="text-rose-750 hover:text-rose-900 dark:text-rose-400 dark:hover:text-rose-200 text-xs px-2 py-1 font-medium">
+          Dismiss Warning
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Scan Inventory Overview -->
+    <div class="bg-white border-slate-200 dark:bg-[#0f0f12] dark:border-slate-800 border rounded-2xl p-6 flex flex-col gap-6 shadow-sm transition-colors duration-200">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-col gap-1">
+          <h3 class="font-bold text-sm tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <i data-lucide="activity" class="w-4 h-4 text-cyan-500"></i> Active Scan Inventory Overview (<span id="active-scan-range-title">...</span>)
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Network health census compiled on <span id="active-scan-time-title">...</span></p>
+        </div>
+
+        <!-- Filters and Queries -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Text Search -->
+          <div class="flex items-center gap-2 bg-slate-50 border-slate-200 dark:bg-[#0a0a0c] dark:border-slate-800 border rounded-xl px-3 py-1.5">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-450"></i>
+            <input type="text" id="search-query" placeholder="Search IP, Hostname, MAC..." class="bg-transparent border-none text-xs outline-none text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 w-44">
+          </div>
+
+          <!-- OS Filter -->
+          <select id="os-filter" class="bg-slate-50 border-slate-200 text-slate-800 dark:bg-[#0a0a0c] dark:border-slate-800 dark:text-slate-200 border rounded-xl px-2 py-1.5 text-xs outline-none font-mono">
+            <option value="">Filter Operating System</option>
+          </select>
+
+          <!-- Risk Rating Filter -->
+          <select id="risk-filter" class="bg-slate-50 border-slate-200 text-slate-800 dark:bg-[#0a0a0c] dark:border-slate-800 dark:text-slate-200 border rounded-xl px-2 py-1.5 text-xs outline-none font-mono">
+            <option value="">Filter Threat Rating</option>
+            <option value="High">High Severity</option>
+            <option value="Medium">Medium Severity</option>
+            <option value="Low">Low Severity / Secured</option>
+          </select>
+
+          <button id="clear-filters-btn" class="hidden text-xs text-cyan-600 dark:text-cyan-400 hover:underline px-2 py-1 font-semibold">
+            Clear Filters
+          </button>
+        </div>
+      </div>
+
+      <!-- Census KPI Stats widgets -->
+      <div class="grid grid-cols-2 md:grid-cols-6 gap-4">
+        <div class="bg-slate-50 border-slate-200/80 dark:bg-[#0a0a0c]/40 dark:border-slate-800/60 border p-4 rounded-xl flex flex-col transition-all">
+          <span class="text-[9px] font-mono font-bold text-slate-500 dark:text-slate-450 uppercase tracking-wider">Total Discovered</span>
+          <span id="kpi-total-nodes" class="text-xl font-extrabold text-slate-800 dark:text-slate-200 mt-1">0 Nodes</span>
+        </div>
+        <div class="bg-slate-50 border-slate-200/80 dark:bg-[#0a0a0c]/40 dark:border-slate-800/60 border p-4 rounded-xl flex flex-col transition-all">
+          <span class="text-[9px] font-mono font-bold text-slate-500 dark:text-slate-450 uppercase tracking-wider">Online Hosts</span>
+          <span id="kpi-online-nodes" class="text-xl font-extrabold text-emerald-600 dark:text-emerald-500 mt-1">0 Alive</span>
+        </div>
+        <div class="bg-slate-50 border-slate-200/80 dark:bg-[#0a0a0c]/40 dark:border-slate-800/60 border p-4 rounded-xl flex flex-col transition-all">
+          <span class="text-[9px] font-mono font-bold text-slate-500 dark:text-slate-450 uppercase tracking-wider">Average Latency</span>
+          <span id="kpi-avg-latency" class="text-xl font-extrabold text-cyan-600 dark:text-cyan-400 mt-1">0 ms</span>
+        </div>
+        <div class="bg-slate-50 border-slate-200/80 dark:bg-[#0a0a0c]/40 dark:border-slate-800/60 border p-4 rounded-xl flex flex-col transition-all">
+          <span class="text-[9px] font-mono font-bold text-slate-500 dark:text-slate-450 uppercase tracking-wider">Open Ports Grabbed</span>
+          <span id="kpi-open-ports" class="text-xl font-extrabold text-purple-650 dark:text-purple-400 mt-1">0 Services</span>
+        </div>
+        <div class="bg-slate-50 border-slate-200/80 dark:bg-[#0a0a0c]/40 dark:border-slate-800/60 border p-4 rounded-xl flex flex-col transition-all">
+          <span class="text-[9px] font-mono font-bold text-slate-500 dark:text-slate-455 uppercase tracking-wider">Vulnerabilities Detected</span>
+          <span id="kpi-vulnerabilities" class="text-xl font-extrabold text-amber-600 dark:text-amber-550 mt-1">0 CVEs</span>
+        </div>
+        <div class="bg-slate-50 border-slate-200/80 dark:bg-[#0a0a0c]/40 dark:border-slate-800/60 border p-4 rounded-xl flex flex-col transition-all">
+          <span class="text-[9px] font-mono font-bold text-slate-500 dark:text-slate-450 uppercase tracking-wider">High Risk Warnings</span>
+          <span id="kpi-high-risk" class="text-xl font-extrabold text-rose-600 dark:text-rose-500 mt-1">0 Threat</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subnet Changes Comparison Banner -->
+    <div id="changes-banner" class="hidden bg-cyan-50 dark:bg-cyan-950/20 border border-cyan-200 dark:border-cyan-500/30 rounded-2xl p-4 flex flex-col gap-2">
+      <h4 class="text-xs font-bold text-cyan-800 dark:text-cyan-300 flex items-center gap-1.5">
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 animate-spin" style="animation-duration: 4s"></i> Subnet Changes Detected (Since last scan)
+      </h4>
+      <div class="flex flex-wrap gap-4 text-xs">
+        <div id="new-hosts-container" class="hidden text-emerald-600 dark:text-emerald-400 font-medium">
+          <span class="font-bold">Newly Added: </span><span id="new-hosts-ips">None</span>
+        </div>
+        <div id="removed-hosts-container" class="hidden text-slate-500 dark:text-slate-400 font-medium">
+          <span class="font-bold">Removed: </span><span id="removed-hosts-ips">None</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Topology Visualizer and Node details block split -->
+    <div id="topology-section" class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+      
+      <!-- Topology Canvas Area -->
+      <div class="xl:col-span-2 flex flex-col gap-3">
+        <div class="bg-white border-slate-200 dark:bg-[#0f0f12] dark:border-slate-800 border px-5 py-3.5 rounded-2xl transition-colors duration-200">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <i data-lucide="map" class="w-4 h-4 text-cyan-500"></i> Interactive Network Topology Map
+              </h3>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Left-click and drag the background canvas to pan. Scroll or use bottom controls to zoom. Click node to inspect details.</p>
+            </div>
+            <button id="clear-node-focus-btn" class="text-xs text-slate-500 hover:text-slate-850 dark:text-slate-400 dark:hover:text-white font-semibold">
+              Clear Node Focus
+            </button>
+          </div>
+        </div>
+
+        <!-- The actual SVG Topology Stage -->
+        <div id="topology-canvas-container" class="relative w-full h-[520px] bg-slate-100 dark:bg-[#0a0a0c] border border-slate-250 dark:border-slate-800 rounded-2xl overflow-hidden select-none">
+          <!-- Grid Background -->
+          <div id="topology-grid" class="absolute inset-0 opacity-20 pointer-events-none" style="background-size: 24px 24px;"></div>
+          
+          <!-- SVGs and absolute positioned nodes go inside a viewport wrapper -->
+          <div id="topology-viewport" class="w-full h-full relative cursor-grab active:cursor-grabbing origin-center transition-transform duration-75">
+            <!-- Connections layers (lines) -->
+            <svg id="topology-svg" class="absolute inset-0 w-full h-full pointer-events-none">
+              <!-- Grid circles, gateway, and lines rendered dynamically -->
+            </svg>
+
+            <!-- Nodes container (divs) -->
+            <div id="topology-nodes-container" class="absolute inset-0 pointer-events-none">
+              <!-- Scanned nodes rendered here as absolute elements -->
+            </div>
+          </div>
+
+          <!-- Controls panel bottom-left -->
+          <div class="absolute bottom-4 left-4 z-10 flex items-center gap-1 bg-white/95 dark:bg-[#0f0f12]/90 border border-slate-200 dark:border-slate-800 backdrop-blur p-1 rounded-xl shadow-lg">
+            <button id="zoom-in-btn" class="p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-850 rounded-lg transition" title="Zoom In">
+              <i data-lucide="zoom-in" class="w-4 h-4"></i>
+            </button>
+            <button id="zoom-out-btn" class="p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-850 rounded-lg transition" title="Zoom Out">
+              <i data-lucide="zoom-out" class="w-4 h-4"></i>
+            </button>
+            <button id="zoom-reset-btn" class="p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-850 rounded-lg transition" title="Reset View">
+              <i data-lucide="maximize-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Risk severity guide Legend top-right -->
+          <div class="absolute top-4 right-4 bg-white/95 dark:bg-[#0f0f12]/90 border border-slate-200 dark:border-slate-800 backdrop-blur p-3 rounded-xl flex flex-col gap-2 shadow-xl pointer-events-none text-slate-800 dark:text-slate-300">
+            <span class="text-[10px] font-mono text-slate-500 dark:text-slate-400 font-bold tracking-wider uppercase">RISK GUIDE</span>
+            <div class="flex flex-col gap-1.5 text-[10px] font-medium">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 bg-rose-500 rounded border border-rose-600 animate-pulse"></span>
+                <span>High Severity Risk</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 bg-amber-500 rounded border border-amber-600"></span>
+                <span>Medium Severity Risk</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 bg-cyan-500 rounded border border-cyan-600"></span>
+                <span>Secured / Low Risk</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive details sidebar -->
+      <div class="flex flex-col h-full min-h-[400px]" id="details-sidebar-container">
+        <!-- Renders Selected Node details or empty instructions -->
+        <div id="details-empty-state" class="bg-white border-slate-200 dark:bg-[#0f0f12] dark:border-slate-800 border rounded-2xl p-6 flex flex-col items-center justify-center text-center flex-1 transition-colors duration-200">
+          <div class="p-4 bg-slate-50 text-slate-400 dark:bg-[#0a0a0c]/40 dark:text-slate-500 dark:border-slate-800 border rounded-full mb-4 animate-bounce" style="animation-duration: 4s">
+            <i data-lucide="compass" class="w-8 h-8"></i>
+          </div>
+          <h4 class="font-bold text-slate-850 dark:text-slate-300 text-sm">No Device Selected</h4>
+          <p class="text-xs text-slate-500 dark:text-slate-500 max-w-xs mt-1.5 leading-relaxed">
+            Select a live node on the topology map to display active ports census, OS fingerprinting, vulnerability tags, and custom recommendations.
+          </p>
+        </div>
+
+        <div id="details-active-panel" class="hidden bg-white border-slate-200 dark:bg-[#0f0f12] dark:border-slate-800 border rounded-2xl flex flex-col h-full overflow-hidden shadow-xl transition-colors duration-200">
+          <!-- Header -->
+          <div class="flex items-center justify-between border-b border-slate-200 bg-slate-50/60 dark:border-slate-800 dark:bg-[#0f0f12]/60 p-4 backdrop-blur-md">
+            <div class="flex items-center gap-3">
+              <div class="p-2.5 bg-slate-100 text-cyan-600 dark:bg-slate-800/80 dark:text-cyan-400 rounded-xl">
+                <i data-lucide="cpu" class="w-5 h-5"></i>
+              </div>
+              <div class="truncate max-w-[160px]">
+                <h3 id="panel-device-name" class="font-semibold text-slate-900 dark:text-slate-100 text-sm leading-tight truncate">Device</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 font-mono flex items-center gap-1.5 mt-0.5">
+                  <span id="panel-device-ip">0.0.0.0</span>
+                  <span class="text-slate-300 dark:text-slate-600">•</span>
+                  <span id="panel-device-type" class="text-[10px]">Unknown</span>
+                </p>
+              </div>
+            </div>
+            <button id="close-panel-btn" class="p-1.5 text-slate-400 hover:text-slate-800 dark:hover:text-white dark:hover:bg-slate-800 rounded-lg transition">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- General Details Box -->
+          <div class="grid grid-cols-2 gap-2.5 p-4 border-b border-slate-200 bg-slate-50 dark:border-slate-800/80 dark:bg-[#0a0a0c]/40">
+            <div class="bg-white border-slate-200/60 dark:bg-[#0f0f12]/40 dark:border-slate-800/60 border p-2.5 rounded-xl flex flex-col">
+              <span class="text-[9px] font-mono font-bold text-slate-500 uppercase tracking-wider">Manufacturer / Vendor</span>
+              <span id="panel-vendor" class="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-1 truncate">Generic</span>
+            </div>
+            <div class="bg-white border-slate-200/60 dark:bg-[#0f0f12]/40 dark:border-slate-800/60 border p-2.5 rounded-xl flex flex-col">
+              <span class="text-[9px] font-mono font-bold text-slate-500 uppercase tracking-wider">Operating System</span>
+              <span id="panel-os" class="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-1 truncate">Generic OS</span>
+            </div>
+            <div class="bg-white border-slate-200/60 dark:bg-[#0f0f12]/40 dark:border-slate-800/60 border p-2.5 rounded-xl flex flex-col">
+              <span class="text-[9px] font-mono font-bold text-slate-500 uppercase tracking-wider">MAC Address</span>
+              <span id="panel-mac" class="text-xs font-mono text-slate-650 dark:text-slate-300 mt-1 truncate">FF:FF:FF:FF:FF:FF</span>
+            </div>
+            <div class="bg-white border-slate-200/60 dark:bg-[#0f0f12]/40 dark:border-slate-800/60 border p-2.5 rounded-xl flex flex-col">
+              <span class="text-[9px] font-mono font-bold text-slate-500 uppercase tracking-wider">Latency / Ping</span>
+              <span id="panel-latency" class="text-xs font-mono font-semibold text-slate-800 dark:text-slate-200 mt-1 flex items-center gap-1.5">
+                <i data-lucide="clock" class="w-3 h-3 text-emerald-500"></i> <span>0.0 ms</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Risk Score details -->
+          <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/50 dark:border-slate-800/80 dark:bg-[#0a0a0c]/20 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <i data-lucide="shield-alert" id="panel-risk-icon" class="w-4 h-4 text-cyan-500"></i>
+              <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Threat Rating:</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="w-20 bg-slate-200 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                <div id="panel-risk-bar" class="h-full bg-cyan-500" style="width: 0%"></div>
+              </div>
+              <span id="panel-risk-label" class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-600">Low (0/100)</span>
+            </div>
+          </div>
+
+          <!-- Tabs Selector -->
+          <div class="flex border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-[#0a0a0c]/40">
+            <button id="tab-ports-btn" class="flex-1 py-3 text-[11px] font-medium border-b-2 border-cyan-500 text-cyan-600 bg-cyan-50/20">
+              Open Ports (<span id="tab-ports-count">0</span>)
+            </button>
+            <button id="tab-vulns-btn" class="flex-1 py-3 text-[11px] font-medium border-b-2 border-transparent text-slate-400 dark:text-slate-400">
+              Vulnerabilities (<span id="tab-vulns-count">0</span>)
+            </button>
+            <button id="tab-remedy-btn" class="flex-1 py-3 text-[11px] font-medium border-b-2 border-transparent text-slate-400 dark:text-slate-400">
+              Remediation (<span id="tab-remedy-count">0</span>)
+            </button>
+          </div>
+
+          <!-- Tab Content Scrollbox -->
+          <div class="flex-1 overflow-y-auto p-4 custom-scrollbar" id="panel-tab-content">
+            <!-- Dynamically populated panel cards depending on tab selection -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Threat Assessment Dashboard (Charts container) -->
+    <div class="bg-white border-slate-200 dark:bg-[#0f0f12] dark:border-slate-800 border rounded-2xl p-6 flex flex-col gap-6 shadow-sm transition-colors duration-200">
+      <div class="flex flex-col gap-1">
+        <h3 class="font-bold text-sm tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2">
+          <i data-lucide="activity" class="w-4 h-4 text-cyan-500"></i> Threat Assessment Dashboard
+        </h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Statistical distribution of subnet vulnerabilities, device category census, and threat severity index counts.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- Severity Doughnut Chart -->
+        <div class="bg-white dark:bg-[#0f0f12] border border-slate-200 dark:border-slate-850 p-5 rounded-2xl flex flex-col gap-4 shadow-sm">
+          <span class="text-xs font-mono font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+            <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-rose-500"></i> Risk Severity Analysis
+          </span>
+          <div class="h-[180px] w-full flex justify-center items-center">
+            <canvas id="risk-severity-chart"></canvas>
+          </div>
+        </div>
+
+        <!-- Device Type Census Chart -->
+        <div class="bg-white dark:bg-[#0f0f12] border border-slate-200 dark:border-slate-855 p-5 rounded-2xl flex flex-col gap-4 shadow-sm">
+          <span class="text-xs font-mono font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+            <i data-lucide="server" class="w-3.5 h-3.5 text-cyan-555"></i> Device Type Census
+          </span>
+          <div class="h-[180px] w-full flex justify-center items-center">
+            <canvas id="device-census-chart"></canvas>
+          </div>
+        </div>
+
+        <!-- Critical Host Bar Chart -->
+        <div class="bg-white dark:bg-[#0f0f12] border border-slate-200 dark:border-slate-850 p-5 rounded-2xl flex flex-col gap-4 shadow-sm">
+          <span class="text-xs font-mono font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+            <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-amber-500"></i> Top Critical Host Scores
+          </span>
+          <div class="h-[180px] w-full flex justify-center items-center">
+            <canvas id="critical-hosts-chart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gemini AI Executive Intelligence Audit -->
+    <div class="bg-white border-slate-200 dark:bg-[#0f0f12] dark:border-slate-800 border rounded-2xl p-6 flex flex-col gap-6 relative overflow-hidden shadow-sm transition-colors duration-200">
+      <!-- Glow background -->
+      <div class="absolute top-0 right-0 w-80 h-80 bg-cyan-500/5 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-col gap-1.5 z-10">
+          <h4 class="font-extrabold text-sm tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-4 h-4 text-cyan-505"></i> Gemini AI Threat Assessment Intelligence Report
+          </h4>
+          <p class="text-xs text-slate-500 dark:text-slate-400 max-w-2xl">
+            Automatically triggers machine learning analysis against your network state. Compiles summary logs, outlines vector models, and recommends prioritized security controls.
+          </p>
+        </div>
+        <button id="refresh-ai-btn" class="bg-cyan-600 hover:bg-cyan-500 disabled:bg-slate-350 dark:disabled:bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-xl transition flex items-center gap-2 z-10 disabled:cursor-not-allowed shadow-md">
+          <i data-lucide="refresh-cw" id="ai-refresh-icon" class="w-3.5 h-3.5"></i>
+          <span>Refresh Threat Model</span>
+        </button>
+      </div>
+
+      <!-- AI Results display area -->
+      <div id="ai-report-body" class="z-10 mt-2">
+        <!-- Rendered dynamically: loading status, reports content, or empty trigger alert -->
+      </div>
+    </div>
+
+    <!-- Reporting Suite Documents Card -->
+    <div class="bg-white border-slate-200 dark:bg-[#0f0f12] dark:border-slate-800 border rounded-2xl p-6 flex flex-col gap-6 shadow-sm">
+      <div class="flex flex-col gap-1.5">
+        <h4 class="font-bold text-slate-900 dark:text-slate-100 text-sm tracking-tight flex items-center gap-2">
+          <i data-lucide="file-text" class="w-4 h-4 text-cyan-500"></i> Export Scan Report Documents
+        </h4>
+        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+          Compile network topology diagrams, active ports inventory, and threat vulnerabilities logs into standard analytical document types.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+        <!-- PDF Export -->
+        <button id="export-pdf-btn" class="flex flex-col items-center justify-center p-4 bg-slate-50 hover:bg-cyan-50/40 border-slate-200 dark:bg-[#0a0a0c]/40 dark:hover:bg-cyan-950/20 dark:border-slate-800 dark:hover:border-cyan-500/40 rounded-xl border transition text-center group">
+          <div class="p-3 bg-white text-rose-500 border-slate-200 dark:bg-[#0f0f12] dark:group-hover:bg-cyan-950/40 dark:text-rose-455 dark:border-slate-800/80 dark:group-hover:border-cyan-500/20 rounded-xl mb-3 border transition">
+            <i data-lucide="file-text" class="w-5 h-5"></i>
+          </div>
+          <span class="text-xs font-bold text-slate-800 dark:text-slate-200">Executive PDF</span>
+          <span class="text-[10px] text-slate-500 mt-1">Audit summary report</span>
+        </button>
+
+        <!-- CSV Export -->
+        <button id="export-csv-btn" class="flex flex-col items-center justify-center p-4 bg-slate-50 hover:bg-cyan-50/40 border-slate-200 dark:bg-[#0a0a0c]/40 dark:hover:bg-cyan-950/20 dark:border-slate-800 dark:hover:border-cyan-500/40 rounded-xl border transition text-center group">
+          <div class="p-3 bg-white text-emerald-600 border-slate-200 dark:bg-[#0f0f12] dark:group-hover:bg-cyan-950/40 dark:text-emerald-400 dark:border-slate-800/80 dark:group-hover:border-cyan-500/20 rounded-xl mb-3 border transition">
+            <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+          </div>
+          <span class="text-xs font-bold text-slate-800 dark:text-slate-200">Inventory CSV</span>
+          <span class="text-[10px] text-slate-500 mt-1">Spreadsheet list analysis</span>
+        </button>
+
+        <!-- JSON Export -->
+        <button id="export-json-btn" class="flex flex-col items-center justify-center p-4 bg-slate-50 hover:bg-cyan-50/40 border-slate-200 dark:bg-[#0a0a0c]/40 dark:hover:bg-cyan-950/20 dark:border-slate-800 dark:hover:border-cyan-500/40 rounded-xl border transition text-center group">
+          <div class="p-3 bg-white text-cyan-600 border-slate-200 dark:bg-[#0f0f12] dark:group-hover:bg-cyan-950/40 dark:text-cyan-400 dark:border-slate-800/80 dark:group-hover:border-cyan-500/20 rounded-xl mb-3 border transition">
+            <i data-lucide="file-json" class="w-5 h-5"></i>
+          </div>
+          <span class="text-xs font-bold text-slate-800 dark:text-slate-200">Data JSON</span>
+          <span class="text-[10px] text-slate-500 mt-1">Complete scanned nodes model</span>
+        </button>
+
+        <!-- XML Export -->
+        <button id="export-xml-btn" class="flex flex-col items-center justify-center p-4 bg-slate-50 hover:bg-cyan-50/40 border-slate-200 dark:bg-[#0a0a0c]/40 dark:hover:bg-cyan-950/20 dark:border-slate-800 dark:hover:border-cyan-500/40 rounded-xl border transition text-center group">
+          <div class="p-3 bg-white text-purple-600 border-slate-200 dark:bg-[#0f0f12] dark:group-hover:bg-cyan-950/40 dark:text-purple-400 dark:border-slate-800/80 dark:group-hover:border-cyan-500/20 rounded-xl mb-3 border transition">
+            <i data-lucide="file-spreadsheet" class="w-5 h-5 rotate-90"></i>
+          </div>
+          <span class="text-xs font-bold text-slate-800 dark:text-slate-200">Standard XML</span>
+          <span class="text-[10px] text-slate-500 mt-1">Standard Nmap raw parsing</span>
+        </button>
+      </div>
+
+      <!-- Export progress alerts -->
+      <div id="export-loading-indicator" class="hidden flex items-center justify-center gap-2 text-xs font-mono bg-cyan-50 border-cyan-100 text-cyan-705 dark:bg-cyan-950/25 dark:border-cyan-950/40 border p-2.5 rounded-xl">
+        <span class="w-2 h-2 bg-cyan-500 rounded-full animate-ping"></span>
+        <span id="export-loading-text">Generating export stream...</span>
+      </div>
+    </div>
+
+    <!-- Active Scan Logs Terminal console -->
+    <div class="bg-white border-slate-200 dark:bg-[#0f0f12] dark:border-slate-800 border rounded-2xl p-6 flex flex-col gap-4 shadow-sm transition-colors duration-200">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800/60">
+        <h3 class="font-bold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
+          <i data-lucide="terminal" class="w-4 h-4 text-cyan-500"></i> Active Scan Logs & System Event Audits
+        </h3>
+        <button id="clear-logs-btn" class="text-[10px] text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 font-mono transition">
+          Clear Logs Terminal
+        </button>
+      </div>
+
+      <div id="logs-terminal" class="bg-slate-50 border-slate-200 dark:bg-[#0a0a0c] dark:border-slate-800 border rounded-xl p-4 h-48 overflow-y-auto font-mono text-[11px] flex flex-col gap-2 custom-scrollbar">
+        <span class="text-slate-500">No events registered. Initiate a network scan...</span>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-slate-200 dark:bg-[#0f0f12] dark:border-slate-800 border-t py-6 px-6 text-center text-xs text-slate-500 transition-colors duration-200">
+    <p>© 2026 Network Topology Mapper suite. Equipped with Nmap NSE Engine integration & Gemini Security Intelligence Architect.</p>
+  </footer>
+
+  <!-- Link the custom Vanilla JS script -->
+  <script src="/app.js"></script>
+</body>
+</html>
